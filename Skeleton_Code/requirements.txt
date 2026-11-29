@@ -1,0 +1,8 @@
+# minimum to run the skeleton. CPU is enough for the synthetic data.
+torch>=2.0
+rdkit>=2023.3.1
+scikit-learn>=1.2
+numpy>=1.24
+pandas>=1.5
+# only if you swap in a pretrained encoder (ChemBERTa / MoLFormer):
+# transformers>=4.35
