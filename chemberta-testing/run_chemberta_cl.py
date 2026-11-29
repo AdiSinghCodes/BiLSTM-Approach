@@ -69,6 +69,7 @@ def evaluate_task(model, stream, task, task_id, device, batch_size=128):
 
 def main():
     parser = argparse.ArgumentParser(description="Train ChemBERTa with Continual Learning on Tox21")
+    parser.add_argument("--data", default=None, help="Path to tox21.csv (default: auto-find)")
     parser.add_argument("--epochs", type=int, default=3, help="Epochs per task (default: 3)")
     parser.add_argument("--batch_size", type=int, default=64, help="Batch size (default: 64)")
     parser.add_argument("--lr", type=float, default=1e-4, help="Learning rate (default: 1e-4)")
@@ -85,7 +86,7 @@ def main():
         print(f"         GPU: {torch.cuda.get_device_name(0)}")
 
     # 1. Load Data Stream
-    stream = ChemBERTaTox21Stream(n_tasks=5, max_len=128)
+    stream = ChemBERTaTox21Stream(csv_path=args.data, n_tasks=5, max_len=128)
     n_tasks = len(stream.tasks)
 
     # 2. Initialize Model & Continual Learner

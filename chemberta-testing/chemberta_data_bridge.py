@@ -18,10 +18,12 @@ os.environ["USE_TF"] = "0"
 os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 os.environ["PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"] = "python"
 
-# Ensure Skeleton_Code is accessible for common.data
+# Ensure current script dir and Skeleton_Code are accessible for common.data
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 SKELETON_DIR = os.path.join(os.path.dirname(SCRIPT_DIR), "Skeleton_Code")
-if SKELETON_DIR not in sys.path:
+if os.path.isdir(SKELETON_DIR) and SKELETON_DIR not in sys.path:
     sys.path.insert(0, SKELETON_DIR)
 
 from common.data import load_table, scaffold_ids, stream_by_assay
@@ -33,9 +35,19 @@ class ChemBERTaTox21Stream:
     """Streams Tox21 tasks tokenized for ChemBERTa."""
     def __init__(self, csv_path: str = None, n_tasks: int = 5, max_len: int = 128, seed: int = 0):
         if csv_path is None:
-            csv_path = os.path.join(SKELETON_DIR, "tox21.csv")
-        if not os.path.isfile(csv_path):
-            raise FileNotFoundError(f"Could not find {csv_path}")
+            candidates = [
+                os.path.join(SCRIPT_DIR, "tox21.csv"),
+                "tox21.csv",
+                os.path.join(SKELETON_DIR, "tox21.csv"),
+                os.path.join(os.path.dirname(SCRIPT_DIR), "Skeleton_Code", "tox21.csv"),
+                "/content/tox21.csv",
+            ]
+            for c in candidates:
+                if os.path.isfile(c):
+                    csv_path = c
+                    break
+        if csv_path is None or not os.path.isfile(csv_path):
+            raise FileNotFoundError(f"Could not find tox21.csv! Checked: {candidates}")
 
         print(f"[Data Bridge] Loading dataset from: {csv_path}")
         df, smi_col, assay_cols = load_table(csv_path, max_mols=None, seed=seed)
