@@ -125,7 +125,7 @@ class ChemBERTaContinualLearner:
     def __init__(self, model: ChemBERTaMolecule, device: torch.device,
                  lr: float = 1e-4, weight_decay: float = 1e-4,
                  lam: float = 1.0, beta: float = 1e-4, erank_interval: int = 50,
-                 n_anchors_per_task: int = 64):
+                 n_anchors_per_task: int = 32):
         self.model = model.to(device)
         self.device = device
         self.lam = lam                    # Anchor preservation strength
@@ -141,7 +141,7 @@ class ChemBERTaContinualLearner:
         # Continual Learning Memory Buffers
         self.anchors = {}                 # {task_id: {"input_ids": ..., "attention_mask": ..., "targets": ...}}
         self.old_feature_anchors = {}     # Cached representations of earlier tasks on anchors
-        self.activation_buffer = []       # Buffers recent batches to run L2-ER steps
+        self.activation_buffer = []       # Buffers recent batch (kept on CPU) for L2-ER step
         self.step_count = 0
 
     # --- ANCHOR REGULARIZATION (Protects Past Knowledge) ---
@@ -155,7 +155,7 @@ class ChemBERTaContinualLearner:
             anc_ids = input_ids[idx].to(self.device)
             anc_mask = attention_mask[idx].to(self.device)
             features = self.model.features(anc_ids, anc_mask).detach()
-            logits = self.model(anc_ids, anc_mask, task_id).detach()
+            logits = self.model.heads[task_id](features).squeeze(-1).detach()
 
         self.anchors[task_id] = {"input_ids": anc_ids, "attention_mask": anc_mask, "logits": logits}
         self.old_feature_anchors[task_id] = features
@@ -168,30 +168,32 @@ class ChemBERTaContinualLearner:
 
         loss = torch.tensor(0.0, device=self.device)
         for task_id, data in self.anchors.items():
-            curr_logits = self.model(data["input_ids"], data["attention_mask"], task_id)
+            # Single forward pass for both features and logits
+            curr_feats = self.model.features(data["input_ids"], data["attention_mask"])
+            curr_logits = self.model.heads[task_id](curr_feats).squeeze(-1)
+            
             # Penalize deviation from original prediction on anchors
             loss = loss + F.mse_loss(curr_logits, data["logits"])
-            
             # Penalize representation drift in feature space
-            curr_feats = self.model.features(data["input_ids"], data["attention_mask"])
             loss = loss + F.mse_loss(curr_feats, self.old_feature_anchors[task_id])
 
         return self.lam * loss
 
     # --- L2-ER REGULARIZATION (Maximizes Plasticity / Effective Rank) ---
     def collect_for_erank(self, input_ids: torch.Tensor, attention_mask: torch.Tensor):
-        """Buffer inputs to run the decoupled Effective Rank step."""
+        """Buffer latest batch on CPU to prevent GPU VRAM accumulation."""
         if self.beta > 0:
-            self.activation_buffer.append((input_ids.detach(), attention_mask.detach()))
+            # Store at most 64 samples on CPU
+            n = min(64, input_ids.size(0))
+            self.activation_buffer = [(input_ids[:n].detach().cpu(), attention_mask[:n].detach().cpu())]
 
     def erank_step(self):
         """Performs decoupled gradient ascent on Effective Rank across buffered representations."""
         if self.beta <= 0 or not self.activation_buffer:
             return
 
-        # Stack buffered inputs
-        all_ids = torch.cat([b[0] for b in self.activation_buffer], dim=0)
-        all_mask = torch.cat([b[1] for b in self.activation_buffer], dim=0)
+        all_ids = self.activation_buffer[0][0].to(self.device)
+        all_mask = self.activation_buffer[0][1].to(self.device)
         self.activation_buffer.clear()
 
         # Recompute features with gradients enabled
@@ -210,6 +212,9 @@ class ChemBERTaContinualLearner:
             for p, g in zip(transformer_params, grads):
                 if g is not None:
                     p.add_(g, alpha=-self.beta)
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     # --- STEP HOOKS ---
     def training_step(self, input_ids: torch.Tensor, attention_mask: torch.Tensor,

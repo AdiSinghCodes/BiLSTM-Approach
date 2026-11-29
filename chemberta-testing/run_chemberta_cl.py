@@ -71,7 +71,7 @@ def main():
     parser = argparse.ArgumentParser(description="Train ChemBERTa with Continual Learning on Tox21")
     parser.add_argument("--data", default=None, help="Path to tox21.csv (default: auto-find)")
     parser.add_argument("--epochs", type=int, default=3, help="Epochs per task (default: 3)")
-    parser.add_argument("--batch_size", type=int, default=64, help="Batch size (default: 64)")
+    parser.add_argument("--batch_size", type=int, default=32, help="Batch size (default: 32)")
     parser.add_argument("--lr", type=float, default=1e-4, help="Learning rate (default: 1e-4)")
     parser.add_argument("--lam", type=float, default=1.0, help="Anchor preservation strength (default: 1.0)")
     parser.add_argument("--beta", type=float, default=1e-4, help="Effective rank step size (default: 1e-4)")
@@ -84,6 +84,9 @@ def main():
     print(f"[Device] Using compute device: {device}")
     if torch.cuda.is_available():
         print(f"         GPU: {torch.cuda.get_device_name(0)}")
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+        torch.cuda.empty_cache()
 
     # 1. Load Data Stream
     stream = ChemBERTaTox21Stream(csv_path=args.data, n_tasks=5, max_len=128)
@@ -156,6 +159,8 @@ def main():
             R[i][j] = eval_res
             row_str.append(f"{stream.tasks[j].name}: AUC {eval_res['auc']:.3f}")
         print("    [Evaluation]: " + " | ".join(row_str))
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     total_time = (time.time() - t_start) / 60.0
     print("\n" + "=" * 70)
