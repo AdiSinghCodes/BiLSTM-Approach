@@ -71,7 +71,7 @@ class ChemBERTaMolecule(nn.Module):
 
 
 # ============================================================================
-# 2. MATHEMATICAL CORE: Differentiable Effective Rank via SVD Entropy
+# 2. MATHEMATICAL CORE: Diwfferentiable Effective Rank via SVD Entropy
 # ============================================================================
 
 def effective_rank_torch(A: torch.Tensor, eps: float = 1e-12) -> torch.Tensor:

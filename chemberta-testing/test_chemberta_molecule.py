@@ -12,17 +12,18 @@ Usage:
 
 import os
 import sys
+
+# Force pure PyTorch backend BEFORE importing transformers
+os.environ["USE_TORCH"] = "1"
+os.environ["USE_TF"] = "0"
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
+os.environ["PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"] = "python"
+
 import argparse
 import torch
 import numpy as np
 import pandas as pd
 from transformers import AutoTokenizer
-
-# Force pure PyTorch backend
-os.environ["USE_TORCH"] = "1"
-os.environ["USE_TF"] = "0"
-os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
-os.environ["PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"] = "python"
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
@@ -188,7 +189,20 @@ def main():
 
     predictor = ChemBERTaPredictor(args.ckpt)
     if args.smiles:
-        predictor.print_predictions(args.smiles)
+        true_labels = None
+        mol_name = "User Input Molecule"
+        tox21_path = os.path.join(SCRIPT_DIR, "tox21.csv")
+        if not os.path.isfile(tox21_path):
+            tox21_path = os.path.join(os.path.dirname(SCRIPT_DIR), "Skeleton_Code", "tox21.csv")
+        if os.path.isfile(tox21_path):
+            df = pd.read_csv(tox21_path)
+            matches = df[df["smiles"] == args.smiles]
+            if len(matches) > 0:
+                row = matches.iloc[0]
+                mol_id = row.get("mol_id", "")
+                mol_name = f"Tox21 Match ({mol_id})" if mol_id else "Tox21 Match"
+                true_labels = {t: row[t] for t in predictor.tasks if t in row}
+        predictor.print_predictions(args.smiles, mol_name=mol_name, true_labels=true_labels)
     else:
         interactive_menu(predictor)
 
