@@ -19,25 +19,30 @@ CHEMELEON_URL = "https://zenodo.org/records/15460715/files/chemeleon_mp.pt?downl
 
 def get_chemeleon_checkpoint(ckpt_path: str | Path | None = None) -> Path:
     """Locate or download the official CheMeleon message-passing weights."""
+    candidates = []
     if ckpt_path is not None:
-        p = Path(ckpt_path)
+        candidates.append(Path(ckpt_path))
+    candidates.append(Path(__file__).resolve().parent / "chemeleon_mp.pt")
+    candidates.append(Path.home() / ".chemprop" / "chemeleon_mp.pt")
+
+    for p in candidates:
         if p.is_file() and p.stat().st_size > 0:
             return p
+
     ckpt_dir = Path.home() / ".chemprop"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     mp_path = ckpt_dir / "chemeleon_mp.pt"
-    if not mp_path.exists() or mp_path.stat().st_size == 0:
-        print(f"[CheMeleon] Downloading foundation weights to {mp_path} ...")
-        tmp_path = ckpt_dir / "chemeleon_mp.pt.tmp"
-        req = Request(CHEMELEON_URL, headers={"User-Agent": "Mozilla/5.0"})
-        with urlopen(req, timeout=120) as resp, open(tmp_path, "wb") as f:
-            while True:
-                chunk = resp.read(1024 * 1024)
-                if not chunk:
-                    break
-                f.write(chunk)
-        tmp_path.replace(mp_path)
-        print("[CheMeleon] Download complete.")
+    print(f"[CheMeleon] Downloading foundation weights to {mp_path} ...")
+    tmp_path = ckpt_dir / "chemeleon_mp.pt.tmp"
+    req = Request(CHEMELEON_URL, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+    with urlopen(req, timeout=120) as resp, open(tmp_path, "wb") as f:
+        while True:
+            chunk = resp.read(1024 * 1024)
+            if not chunk:
+                break
+            f.write(chunk)
+    tmp_path.replace(mp_path)
+    print("[CheMeleon] Download complete.")
     return mp_path
 
 
