@@ -97,6 +97,9 @@ def train_task(learner, encode: BioT5PlusEncoder, task, task_id: int, tasks_so_f
     n_pos = max(float(task.train_y.sum()), 1.0)
     pos_w = torch.tensor((len(task.train_y) - n_pos) / n_pos, device=learner.device)
 
+    use_amp = bool(cfg.get("amp", False) and learner.device.type == "cuda")
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
     steps = 0
     for ep in range(cfg["epochs"]):
         losses = []
@@ -105,26 +108,33 @@ def train_task(learner, encode: BioT5PlusEncoder, task, task_id: int, tasks_so_f
             enc = encode(mol_idx, device=learner.device)
             y = y_all[b]
 
-            features = learner.model.features(enc)
-            logits = learner.model.heads[task_id](features).squeeze(-1)
-
-            loss = F.binary_cross_entropy_with_logits(logits, y, pos_weight=pos_w)
-            batch = {
-                "mol_idx": mol_idx,
-                "rows": b,
-                "y": y,
-                "features": features,
-                "logits": logits,
-                "task_id": task_id,
-            }
-            loss = loss + learner.extra_loss(batch)
-
             opt.zero_grad(set_to_none=True)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(params, cfg.get("clip", 5.0))
-            opt.step()
-            learner.after_step()
+            with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_amp):
+                features = learner.model.features(enc)
+                logits = learner.model.heads[task_id](features).squeeze(-1)
+                loss = F.binary_cross_entropy_with_logits(logits, y, pos_weight=pos_w)
+                batch = {
+                    "mol_idx": mol_idx,
+                    "rows": b,
+                    "y": y,
+                    "features": features,
+                    "logits": logits,
+                    "task_id": task_id,
+                }
+                loss = loss + learner.extra_loss(batch)
 
+            if use_amp:
+                scaler.scale(loss).backward()
+                scaler.unscale_(opt)
+                torch.nn.utils.clip_grad_norm_(params, cfg.get("clip", 5.0))
+                scaler.step(opt)
+                scaler.update()
+            else:
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(params, cfg.get("clip", 5.0))
+                opt.step()
+
+            learner.after_step()
             losses.append(float(loss.detach()))
             steps += 1
         print(f"    epoch {ep + 1}/{cfg['epochs']}  loss {np.mean(losses):.4f}")
@@ -179,6 +189,16 @@ def run_single_seed(args, seed: int, smiles: np.ndarray, tasks: list, encode: Bi
     T = len(tasks)
     mode_tag = f"lora_r{args.lora_r}" if args.lora else "full"
 
+    out_name = args.out or f"biot5_{mode_tag}_{args.method}_seed{seed}"
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    out_dir = os.path.join(script_dir, "results", out_name)
+    summary_path = os.path.join(out_dir, "summary.json")
+
+    if args.skip_existing and os.path.isfile(summary_path):
+        print(f"[Skip] Existing summary found at {summary_path}")
+        with open(summary_path, "r") as f:
+            return json.load(f)
+
     def make_model():
         return BioT5PlusMolecule(
             n_tasks=T,
@@ -210,6 +230,7 @@ def run_single_seed(args, seed: int, smiles: np.ndarray, tasks: list, encode: Bi
         "seed": seed,
         "n_tasks": T,
         "mlp_dim": args.mlp_dim,
+        "amp": bool(args.amp),
     }
 
     learner = make_learner()
@@ -260,7 +281,17 @@ def run_single_seed(args, seed: int, smiles: np.ndarray, tasks: list, encode: Bi
     complexity = tracker.finish()
 
     fresh_arrival = None
-    if not args.no_fresh:
+    if args.fresh_from:
+        ref_path = args.fresh_from
+        if not os.path.isfile(ref_path):
+            ref_path = os.path.join(script_dir, "results", args.fresh_from, "summary.json")
+        if os.path.isfile(ref_path):
+            with open(ref_path, "r") as rf:
+                fresh_arrival = json.load(rf).get("fresh_arrival")
+            print(f"[Fresh Reference] Loaded fresh_arrival from {ref_path}")
+        else:
+            print(f"[Warning] --fresh_from path not found ({args.fresh_from}); FWT will be NaN.")
+    elif not args.no_fresh:
         fresh_arrival = run_fresh_reference(make_learner, encode, tasks, cfg)
 
     metrics = compute_cl_metrics(R, arrival, T, fresh_arrival=fresh_arrival)
@@ -276,9 +307,6 @@ def run_single_seed(args, seed: int, smiles: np.ndarray, tasks: list, encode: Bi
           f"Aux CL Mem: {complexity['aux_cl_memory_mb']:.2f} MB")
     print("==========================================================================")
 
-    out_name = args.out or f"biot5_{mode_tag}_{args.method}_seed{seed}"
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    out_dir = os.path.join(script_dir, "results", out_name)
     os.makedirs(out_dir, exist_ok=True)
 
     # Save sample XAI explanation heatmap on Task 0 first positive molecule
@@ -346,6 +374,9 @@ def main():
     ap.add_argument("--max_len", type=int, default=192)
     ap.add_argument("--seeds", type=int, nargs="+", default=[0], help="One or more seeds, e.g. --seeds 0 1 2")
     ap.add_argument("--device", default="auto")
+    ap.add_argument("--amp", action="store_true", help="Use float16 mixed precision on CUDA for faster training")
+    ap.add_argument("--fresh_from", default=None, help="Reuse fresh_arrival from existing run folder/summary.json")
+    ap.add_argument("--skip_existing", action="store_true", help="Skip run if summary.json already exists")
     ap.add_argument("--no_fresh", action="store_true", help="Skip fresh reference run")
     ap.add_argument("--no_explain", action="store_true", help="Skip XAI attribution stability tracking")
     ap.add_argument("--out", default=None)

@@ -85,10 +85,13 @@ class BioT5PlusEncoder:
 
     def __call__(self, indices, device=None) -> dict:
         idx = torch.as_tensor(indices, dtype=torch.long)
-        out = {
-            "input_ids": self.input_ids[idx],
-            "attention_mask": self.attention_mask[idx],
-        }
+        ids = self.input_ids[idx]
+        mask = self.attention_mask[idx]
+        # Dynamic batch trimming: avoid computing attention over unused pad tokens
+        max_b = max(int(mask.sum(dim=1).max().item()), 1)
+        ids = ids[:, :max_b]
+        mask = mask[:, :max_b]
+        out = {"input_ids": ids, "attention_mask": mask}
         if device is not None:
             out = {k: v.to(device) for k, v in out.items()}
         return out
@@ -114,7 +117,10 @@ class BioT5PlusMolecule(nn.Module):
         super().__init__()
         self.pretrained_model = pretrained_model
         self.use_lora = use_lora
-        self.encoder = T5EncoderModel.from_pretrained(pretrained_model)
+        try:
+            self.encoder = T5EncoderModel.from_pretrained(pretrained_model, attn_implementation="eager")
+        except TypeError:
+            self.encoder = T5EncoderModel.from_pretrained(pretrained_model)
         self.d_model = int(self.encoder.config.d_model)  # 768 for BioT5+-base
 
         if use_lora:

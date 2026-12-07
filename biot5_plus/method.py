@@ -40,21 +40,22 @@ def dead_unit_fraction(H: torch.Tensor, tol: float = 1e-6) -> float:
 
 def effective_rank_torch(H: torch.Tensor, eps: float = 1e-12) -> torch.Tensor:
     """Differentiable Effective Rank exp(H(p)) for L2-ER optimization."""
-    H = H.float()
-    if H.dim() != 2:
-        H = H.reshape(H.size(0), -1)
-    H_c = H - H.mean(0, keepdim=True)
-    try:
-        s = torch.linalg.svdvals(H_c)
-    except Exception:
-        cov = torch.matmul(H_c.T, H_c) / max(H_c.size(0) - 1, 1)
-        evals = torch.linalg.eigvalsh(cov).clamp_min(eps)
-        s = torch.sqrt(evals)
-    s_sum = s.sum()
-    if s_sum < eps:
-        return torch.tensor(1.0, device=H.device)
-    p = (s / s_sum).clamp_min(eps)
-    return torch.exp(-(p * p.log()).sum())
+    with torch.amp.autocast(H.device.type, enabled=False):
+        H = H.float()
+        if H.dim() != 2:
+            H = H.reshape(H.size(0), -1)
+        H_c = H - H.mean(0, keepdim=True)
+        try:
+            s = torch.linalg.svdvals(H_c)
+        except Exception:
+            cov = torch.matmul(H_c.T, H_c) / max(H_c.size(0) - 1, 1)
+            evals = torch.linalg.eigvalsh(cov).clamp_min(eps)
+            s = torch.sqrt(evals)
+        s_sum = s.sum()
+        if s_sum < eps:
+            return torch.tensor(1.0, device=H.device)
+        p = (s / s_sum).clamp_min(eps)
+        return torch.exp(-(p * p.log()).sum())
 
 
 # --------------------------------------------------------------------------- Base & Plain
