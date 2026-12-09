@@ -1,0 +1,164 @@
+{
+  "note": "Reconstructed strictly from Colab Cell 2 verbatim console log + fresh_arrival stored in biot5_full_anchor_seed0/summary.json because biot5_plain.zip was not downloaded locally.",
+  "config": {
+    "model_name": "QizhiPei/biot5-plus-base",
+    "fine_tuning": "full",
+    "stream": "assay",
+    "method": "plain",
+    "lr": 3e-05,
+    "weight_decay": 0.0001,
+    "epochs": 2,
+    "batch_size": 64,
+    "lam": 0.0,
+    "beta": 0.0,
+    "ewc_lam": 0.0,
+    "replay_size": 0,
+    "seed": 0,
+    "n_tasks": 5,
+    "mlp_dim": 256,
+    "amp": true
+  },
+  "tasks": [
+    "NR-AR",
+    "NR-AR-LBD",
+    "NR-AhR",
+    "NR-Aromatase",
+    "NR-ER"
+  ],
+  "metrics": {
+    "AUC": 0.7335,
+    "BWT_AUC": -0.0681,
+    "FWT_AUC": -0.0217,
+    "FM_AUC": 0.0681,
+    "fwt_curve_AUC": [
+      0.00900684305342688,
+      -0.002374735136482725,
+      -0.053307108431653736,
+      0.00698919965380586,
+      -0.038064914194440804
+    ],
+    "AUPRC_norm": 0.1795,
+    "BWT_AUPRC_norm": -0.2233,
+    "FWT_AUPRC_norm": -0.0160,
+    "FM_AUPRC_norm": 0.2326,
+    "fwt_curve_AUPRC_norm": [
+      0.015418395852054566,
+      0.16228720663754793,
+      -0.1234385914150339,
+      0.008231632567114875,
+      -0.11114807699757254
+    ],
+    "AUPRC": 0.2677,
+    "Accuracy": 0.5295,
+    "Majority_Baseline": 0.8921
+  },
+  "complexity": {
+    "method": "plain",
+    "total_params": 112090757,
+    "trainable_params": 112090757,
+    "trainable_pct": 100.0,
+    "total_time_min": 11.54,
+    "peak_vram_mb": 10428.1,
+    "aux_cl_memory_mb": 0.0
+  },
+  "R": {
+    "0": {
+      "0": {"AUC": 0.8585, "AUPRC_norm": 0.6268}
+    },
+    "1": {
+      "0": {"AUC": 0.8558, "AUPRC_norm": 0.6638},
+      "1": {"AUC": 0.9325, "AUPRC_norm": 0.7255}
+    },
+    "2": {
+      "0": {"AUC": 0.6537, "AUPRC_norm": 0.0408},
+      "1": {"AUC": 0.7031, "AUPRC_norm": 0.1252},
+      "2": {"AUC": 0.7432, "AUPRC_norm": 0.2329}
+    },
+    "3": {
+      "0": {"AUC": 0.8471, "AUPRC_norm": 0.4717},
+      "1": {"AUC": 0.9088, "AUPRC_norm": 0.5862},
+      "2": {"AUC": 0.5290, "AUPRC_norm": 0.0703},
+      "3": {"AUC": 0.7163, "AUPRC_norm": 0.0825}
+    },
+    "4": {
+      "0": {"AUC": 0.8038, "AUPRC_norm": 0.2613},
+      "1": {"AUC": 0.7795, "AUPRC_norm": 0.1683},
+      "2": {"AUC": 0.7336, "AUPRC_norm": 0.2602},
+      "3": {"AUC": 0.6610, "AUPRC_norm": 0.0845},
+      "4": {"AUC": 0.6895, "AUPRC_norm": 0.1233}
+    }
+  },
+  "arrival": [
+    {"AUC": 0.8585, "AUPRC_norm": 0.6268, "Accuracy": 0.9041, "Majority_Baseline": 0.9262},
+    {"AUC": 0.9325, "AUPRC_norm": 0.7255, "Accuracy": 0.9169, "Majority_Baseline": 0.9272},
+    {"AUC": 0.7432, "AUPRC_norm": 0.2329, "Accuracy": 0.7050, "Majority_Baseline": 0.8445},
+    {"AUC": 0.7163, "AUPRC_norm": 0.0825, "Accuracy": 0.7350, "Majority_Baseline": 0.9288},
+    {"AUC": 0.6895, "AUPRC_norm": 0.1233, "Accuracy": 0.5354, "Majority_Baseline": 0.8339}
+  ],
+  "fresh_arrival": [
+    {
+      "AUC": 0.8494931569465731,
+      "AUPRC": 0.6400715528350098,
+      "AUPRC_norm": 0.6113816041479454,
+      "Accuracy": 0.9156279961649089,
+      "Majority_Baseline": 0.9261744966442953,
+      "n": 1043,
+      "pos": 77,
+      "prevalence": 0.0738255033557047
+    },
+    {
+      "AUC": 0.9348747351364827,
+      "AUPRC": 0.5950198617432376,
+      "AUPRC_norm": 0.5632127933624521,
+      "Accuracy": 0.9435897435897436,
+      "Majority_Baseline": 0.9271794871794872,
+      "n": 975,
+      "pos": 71,
+      "prevalence": 0.07282051282051281
+    },
+    {
+      "AUC": 0.7965071084316537,
+      "AUPRC": 0.4564180010565728,
+      "AUPRC_norm": 0.3563385914150339,
+      "Accuracy": 0.6922257720979765,
+      "Majority_Baseline": 0.8445154419595314,
+      "n": 939,
+      "pos": 146,
+      "prevalence": 0.1554845580404686
+    },
+    {
+      "AUC": 0.7093108003461941,
+      "AUPRC": 0.1401486553947166,
+      "AUPRC_norm": 0.07426836743288512,
+      "Accuracy": 0.7349693251533742,
+      "Majority_Baseline": 0.9288343558282208,
+      "n": 815,
+      "pos": 58,
+      "prevalence": 0.07116564417177915
+    },
+    {
+      "AUC": 0.7275649141944408,
+      "AUPRC": 0.3615954927807864,
+      "AUPRC_norm": 0.23444807699757253,
+      "Accuracy": 0.37282229965156793,
+      "Majority_Baseline": 0.8339140534262486,
+      "n": 861,
+      "pos": 143,
+      "prevalence": 0.16608594657375145
+    }
+  ],
+  "probes": [
+    {"erank_encoder": 114.35, "erank_mlp": 24.84, "dead_mlp": 0.2188, "after_task": 0},
+    {"erank_encoder": 103.24, "erank_mlp": 18.65, "dead_mlp": 0.1797, "after_task": 1},
+    {"erank_encoder": 85.31, "erank_mlp": 11.64, "dead_mlp": 0.1289, "after_task": 2},
+    {"erank_encoder": 75.20, "erank_mlp": 10.82, "dead_mlp": 0.1328, "after_task": 3},
+    {"erank_encoder": 83.73, "erank_mlp": 13.44, "dead_mlp": 0.1211, "after_task": 4}
+  ],
+  "xai_stability": [
+    {"after_task": 0, "attr_cosine_sim": 1.0, "topk_jaccard": 1.0},
+    {"after_task": 1, "attr_cosine_sim": 0.744, "topk_jaccard": 0.277},
+    {"after_task": 2, "attr_cosine_sim": 0.674, "topk_jaccard": 0.253},
+    {"after_task": 3, "attr_cosine_sim": 0.632, "topk_jaccard": 0.222},
+    {"after_task": 4, "attr_cosine_sim": 0.703, "topk_jaccard": 0.220}
+  ]
+}

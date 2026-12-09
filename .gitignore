@@ -14,4 +14,6 @@ desktop.ini
 # Duplicates / Temp
 results-2/
 chemeleon/chemeleon_results.zip
+biot5_plus/*.zip
+biot5_plus/results/*/checkpoint.pt
 *.log
