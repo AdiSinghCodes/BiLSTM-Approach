@@ -380,7 +380,7 @@ def main():
     ap.add_argument("--lr", type=float, default=None)
     ap.add_argument("--weight_decay", type=float, default=1e-4)
     ap.add_argument("--mlp_dim", type=int, default=256)
-    ap.add_argument("--max_len", type=int, default=160)
+    ap.add_argument("--max_len", type=int, default=128)
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
     ap.add_argument("--device", default="auto")
     ap.add_argument("--amp", action="store_true")

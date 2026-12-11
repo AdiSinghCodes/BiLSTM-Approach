@@ -26,7 +26,7 @@ def find_checkpoint() -> str | None:
 
 
 class _SingleEncoder:
-    def __init__(self, model_name: str = MODEL_NAME, max_len: int = 160):
+    def __init__(self, model_name: str = MODEL_NAME, max_len: int = 128):
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.max_len = max_len
 

@@ -21,7 +21,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 from rdkit import Chem
-from transformers import AutoTokenizer, DebertaV2Model
+from transformers import AutoConfig, AutoTokenizer, DebertaV2Model
 
 MODEL_NAME = "SaeedLab/MolDeBERTa-base-123M-contrastive_mtr"
 TINY_MODEL_NAME = "SaeedLab/MolDeBERTa-tiny-123M-contrastive_mtr"
@@ -36,8 +36,10 @@ def canonicalize_smiles(smiles: str) -> str:
 class MolDeBERTaEncoder:
     """Pre-tokenizes SMILES strings once into RAM using MolDeBERTa's BPE tokenizer."""
 
-    def __init__(self, smiles_list, model_name: str = MODEL_NAME, max_len: int | None = 160):
+    def __init__(self, smiles_list, model_name: str = MODEL_NAME, max_len: int | None = 128):
         self.model_name = model_name
+        cfg = AutoConfig.from_pretrained(model_name)
+        max_pos = int(getattr(cfg, "max_position_embeddings", 128))
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.smiles_list = [canonicalize_smiles(str(s)) for s in smiles_list]
 
@@ -45,7 +47,7 @@ class MolDeBERTaEncoder:
             len(self.tokenizer.encode(s, truncation=False))
             for s in self.smiles_list[:min(1000, len(self.smiles_list))]
         ]
-        cap = max_len or 256
+        cap = min(max_len or max_pos, max_pos)
         self.max_len = int(min(max(int(np.percentile(raw_lens, 99)) + 4, 32), cap))
 
         encoded = self.tokenizer(
