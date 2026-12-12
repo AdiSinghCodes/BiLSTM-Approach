@@ -1,0 +1,15 @@
+Model,Architecture,AUC,AUPRC_norm,BWT_AUC,FWT_AUC,FM_AUC,Accuracy_Footnote
+MolDeBERTa-base LoRA (Anchor),2026 Foundation LLM (0.56% LoRA),0.8211,0.4619,-0.0107,0.0043,0.0237,0.7434
+MolDeBERTa-base LoRA (L2-ER),2026 Foundation LLM (0.56% LoRA),0.8145,0.4603,-0.0217,0.0089,0.0336,0.7614
+MolDeBERTa-base Full (DER++),2026 Foundation LLM (Replay),0.8269,0.4448,-0.0217,-0.0039,0.0236,0.8224
+MolDeBERTa-base Full (Anchor),2026 Foundation LLM (Exemp-Free),0.8024,0.4162,-0.0503,-0.0059,0.052,0.8394
+MolDeBERTa-base Full (Plain),2026 Foundation LLM (No CL),0.7667,0.2558,-0.0931,-0.0077,0.0931,0.7951
+BioT5+ Full (DER++),2024 Biomolecular LLM (Replay),0.7949,0.3355,-0.0184,0.006,0.0238,0.8262
+BioT5+ Full (Anchor),2024 Biomolecular LLM (Exemp-Free),0.7855,0.2564,-0.0356,0.0113,0.0428,0.7671
+BioT5+ Full (L2-ER),2024 Biomolecular LLM (Exemp-Free),0.7764,0.2335,-0.0562,0.0203,0.061,0.8052
+BioT5+ Full (Plain),2024 Biomolecular LLM (No CL),0.7335,0.1795,-0.0681,-0.0217,0.0681,0.5295
+CheMeleon (Anchor),2025 2D Graph D-MPNN,0.8248,,-0.0108,-0.016,0.0157,0.8637
+CheMeleon (L2-ER),2025 2D Graph D-MPNN,0.8171,,-0.0168,-0.0196,0.0213,0.8719
+BiLSTM (Anchor + L2-ER),Supplementary RNN,0.7418,0.2516,-0.0007,0.0062,0.0091,
+BiLSTM (Anchor),Supplementary RNN,0.7394,0.2731,-0.0156,0.0173,0.0175,
+BiLSTM (Plain),Supplementary RNN,0.6859,0.175,-0.0727,0.011,0.0779,
