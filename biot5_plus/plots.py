@@ -67,7 +67,7 @@ def plot_fwt_vs_erank(runs: list[dict], out_path: str):
     print(f"[Plot] Saved {out_path}")
 
 
-def plot_cl_baselines(runs: list[dict], out_path: str):
+def plot_cl_baselines(runs: list[dict], out_path: str, model_label: str = "BioT5+"):
     if not runs:
         return
     names = [r["config"].get("method", r["_name"]) for r in runs]
@@ -85,7 +85,7 @@ def plot_cl_baselines(runs: list[dict], out_path: str):
     axes[0].set_xticks(x)
     axes[0].set_xticklabels(names, rotation=25, ha="right")
     axes[0].set_ylabel("Score (Higher = Better)")
-    axes[0].set_title("BioT5+ Predictive Performance Across CL Baselines")
+    axes[0].set_title(f"{model_label} Predictive Performance Across CL Baselines")
     axes[0].legend()
     axes[0].grid(axis="y", alpha=0.3)
 

@@ -34,7 +34,7 @@ def generate_all_plots(results_dir: str | None = None):
         print(f"No summary.json files found in {results_dir}")
         return
     plot_fwt_vs_erank(runs, os.path.join(plots_dir, "fwt_vs_erank.png"))
-    plot_cl_baselines(runs, os.path.join(plots_dir, "cl_baselines_compare.png"))
+    plot_cl_baselines(runs, os.path.join(plots_dir, "cl_baselines_compare.png"), model_label="MolDeBERTa (2026)")
     plot_complexity_tradeoff(runs, os.path.join(plots_dir, "complexity_tradeoff.png"))
     plot_xai_stability(runs, os.path.join(plots_dir, "xai_stability.png"))
 
